@@ -63,9 +63,12 @@ function initReveal() {
   const selectors = [
     ".hero-copy > *",
     ".hero-visual",
+    ".page-hero-copy > *",
+    ".page-hero-media",
     ".trust-item",
     ".section-heading > *",
     ".material-card",
+    ".promo-card",
     ".material-note",
     ".service-image-wrap",
     ".service-copy > *",
@@ -75,6 +78,8 @@ function initReveal() {
     ".about-copy > *",
     ".contact-copy > *",
     ".quote-card",
+    ".home-cta-inner > *",
+    ".page-cta-banner-inner > *",
     ".contact-bar-inner > *",
   ];
 
@@ -183,5 +188,6 @@ function initHeroParallax() {
 initReveal();
 initTilt(".material-card", 5);
 initTilt(".video-card", 4);
+initTilt(".promo-card", 4);
 initTilt(".service-image-wrap", 3);
 initHeroParallax();
