@@ -192,7 +192,6 @@ function initHeroParallax() {
 
 initReveal();
 initTilt(".material-card", 5);
-initTilt(".video-card", 4);
 initTilt(".promo-card", 4);
 initTilt(".service-image-wrap", 3);
 initHeroParallax();
@@ -220,3 +219,101 @@ function initCopyNumbers() {
 }
 
 initCopyNumbers();
+
+function initMediaReliability() {
+  const fallback = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><rect width="800" height="600" fill="#efe8dc"/><circle cx="400" cy="265" r="70" fill="#b83a2e"/><text x="400" y="278" fill="#fff" font-family="Arial" font-size="34" font-weight="bold" text-anchor="middle">JGPR</text><text x="400" y="385" fill="#6b6257" font-family="Arial" font-size="20" text-anchor="middle">Photo temporarily unavailable</text></svg>'
+  );
+
+  document.querySelectorAll("img").forEach((img) => {
+    img.addEventListener("error", () => {
+      if (img.dataset.fallbackApplied) return;
+      img.dataset.fallbackApplied = "1";
+      img.src = fallback;
+    });
+  });
+
+  document.querySelectorAll("video").forEach((video) => {
+    video.setAttribute("preload", "metadata");
+    video.addEventListener("error", () => {
+      const frame = video.closest(".video-frame");
+      if (frame && !frame.querySelector(".video-error")) {
+        const msg = document.createElement("span");
+        msg.className = "video-error";
+        msg.textContent = "Clip temporarily unavailable — message us for a copy";
+        frame.appendChild(msg);
+      }
+    });
+  });
+}
+
+function initVideoPlayButtons() {
+  document.querySelectorAll(".video-frame video").forEach((video) => {
+    const frame = video.closest(".video-frame");
+    if (!frame || frame.querySelector(".video-play")) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "video-play";
+    btn.setAttribute("aria-label", "Play JGPR delivery clip");
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5L8 5.5Z"/></svg>';
+    frame.appendChild(btn);
+
+    const sync = () => btn.classList.toggle("is-hidden", !video.paused);
+    video.addEventListener("play", sync);
+    video.addEventListener("pause", sync);
+    video.addEventListener("ended", sync);
+    sync();
+
+    btn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const result = video.play();
+      if (result && typeof result.catch === "function") result.catch(() => {});
+    });
+  });
+}
+
+function initLightbox() {
+  const selector = ".photo-row > div img, .hero-photo-frame > img, .page-hero-frame img, .service-image-wrap img";
+  const targets = Array.from(document.querySelectorAll(selector));
+  if (!targets.length) return;
+
+  const box = document.createElement("div");
+  box.className = "lightbox";
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
+  box.setAttribute("aria-label", "JGPR photo viewer");
+  box.hidden = true;
+  box.innerHTML = '<button class="lightbox-close" type="button" aria-label="Close photo">×</button><figure><img alt="" /><figcaption></figcaption></figure>';
+  document.body.appendChild(box);
+
+  const lbImg = box.querySelector("img");
+  const lbCap = box.querySelector("figcaption");
+  let lastFocus = null;
+
+  const close = () => {
+    box.hidden = true;
+    document.body.classList.remove("lightbox-open");
+    if (lastFocus) lastFocus.focus();
+  };
+
+  targets.forEach((img) => {
+    img.classList.add("zoomable");
+    img.addEventListener("click", () => {
+      lastFocus = document.activeElement;
+      lbImg.src = img.currentSrc || img.src;
+      lbImg.alt = img.alt || "JGPR Aggregates Trading";
+      lbCap.textContent = img.alt || "JGPR Aggregates Trading";
+      box.hidden = false;
+      document.body.classList.add("lightbox-open");
+      box.querySelector(".lightbox-close").focus();
+    });
+  });
+
+  box.addEventListener("click", (e) => { if (e.target === box || e.target.classList.contains("lightbox-close")) close(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) close(); });
+}
+
+initMediaReliability();
+initVideoPlayButtons();
+initLightbox();
