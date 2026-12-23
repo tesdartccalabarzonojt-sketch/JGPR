@@ -80,6 +80,11 @@ function initReveal() {
     ".quote-card",
     ".home-cta-inner > *",
     ".page-cta-banner-inner > *",
+    ".step-card",
+    ".people-copy > *",
+    ".person-card",
+    ".faq-heading > *",
+    ".faq-item",
     ".contact-bar-inner > *",
   ];
 
@@ -191,3 +196,27 @@ initTilt(".video-card", 4);
 initTilt(".promo-card", 4);
 initTilt(".service-image-wrap", 3);
 initHeroParallax();
+
+function initCopyNumbers() {
+  const toast = document.createElement("div");
+  toast.className = "copy-toast";
+  toast.setAttribute("role", "status");
+  toast.setAttribute("aria-live", "polite");
+  document.body.appendChild(toast);
+  let hideTimer = null;
+
+  document.querySelectorAll("[data-copy-number]").forEach((link) => {
+    link.addEventListener("click", () => {
+      const number = link.getAttribute("data-copy-number");
+      if (!number || !navigator.clipboard || !navigator.clipboard.writeText) return;
+      navigator.clipboard.writeText(number).then(() => {
+        toast.textContent = `${number} copied`;
+        toast.classList.add("is-show");
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => toast.classList.remove("is-show"), 2200);
+      }).catch(() => {});
+    });
+  });
+}
+
+initCopyNumbers();
