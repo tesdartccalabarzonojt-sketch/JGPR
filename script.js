@@ -150,19 +150,31 @@ function initHeroParallax() {
   if (!hero || !frame) return;
 
   let raf = null;
+  const setHero = (x = 0, y = 0, active = false) => {
+    const scale = active ? 1.07 : 1;
+    frame.style.transform = `scale(${scale}) translate(${x * -10}px, ${y * -8}px)`;
+    if (stamp) stamp.style.transform = `rotate(10deg) translate(${active ? x * 10 : 0}px, ${active ? y * 8 : 0}px)`;
+  };
+
+  hero.addEventListener("pointerenter", () => {
+    frame.style.transition = "transform .25s ease";
+    setHero(0, 0, true);
+  });
+
   hero.addEventListener("pointermove", (event) => {
     if (raf) cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
       const rect = hero.getBoundingClientRect();
       const x = ((event.clientX - rect.left) / rect.width - 0.5);
       const y = ((event.clientY - rect.top) / rect.height - 0.5);
-      frame.style.transform = `scale(1.04) translate(${x * -10}px, ${y * -8}px)`;
-      if (stamp) stamp.style.transform = `rotate(10deg) translate(${x * 10}px, ${y * 8}px)`;
+      frame.style.transition = "transform .08s linear";
+      setHero(x, y, true);
     });
   });
 
   hero.addEventListener("pointerleave", () => {
     if (raf) cancelAnimationFrame(raf);
+    frame.style.transition = "transform .6s cubic-bezier(.22,1,.36,1)";
     frame.style.transform = "";
     if (stamp) stamp.style.transform = "";
   });
