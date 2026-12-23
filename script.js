@@ -53,3 +53,123 @@ if (quoteForm) {
 
 const currentYear = document.querySelector("#current-year");
 if (currentYear) currentYear.textContent = String(new Date().getFullYear());
+
+document.documentElement.classList.add("js");
+
+const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+function initReveal() {
+  const selectors = [
+    ".hero-copy > *",
+    ".hero-visual",
+    ".trust-item",
+    ".section-heading > *",
+    ".material-card",
+    ".material-note",
+    ".service-image-wrap",
+    ".service-copy > *",
+    ".video-card",
+    ".photo-row > *",
+    ".about-title > *",
+    ".about-copy > *",
+    ".contact-copy > *",
+    ".quote-card",
+    ".contact-bar-inner > *",
+  ];
+
+  const elements = Array.from(document.querySelectorAll(selectors.join(","))).filter((el, index, list) => list.indexOf(el) === index);
+  if (!elements.length) return;
+
+  elements.forEach((el, index) => {
+    el.classList.add("reveal");
+    // stagger within local groups a bit
+    const delay = Math.min((index % 6) * 60, 240);
+    el.style.setProperty("--reveal-delay", `${delay}ms`);
+  });
+
+  if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+    elements.forEach((el) => el.classList.add("is-visible"));
+    return;
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.14, rootMargin: "0px 0px -40px 0px" });
+
+  elements.forEach((el) => observer.observe(el));
+}
+
+function initTilt(selector, maxTilt = 7) {
+  if (prefersReducedMotion || !finePointer) return;
+  document.querySelectorAll(selector).forEach((card) => {
+    let raf = null;
+
+    const update = (event) => {
+      const rect = card.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width;
+      const y = (event.clientY - rect.top) / rect.height;
+      const rotateY = (x - 0.5) * maxTilt * 2;
+      const rotateX = (0.5 - y) * maxTilt * 2;
+      card.style.setProperty("--tilt-x", `${rotateX.toFixed(2)}deg`);
+      card.style.setProperty("--tilt-y", `${rotateY.toFixed(2)}deg`);
+      card.style.setProperty("--glow-x", `${(x * 100).toFixed(1)}%`);
+      card.style.setProperty("--glow-y", `${(y * 100).toFixed(1)}%`);
+    };
+
+    card.addEventListener("pointermove", (event) => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => update(event));
+    });
+
+    card.addEventListener("pointerleave", () => {
+      if (raf) cancelAnimationFrame(raf);
+      card.style.setProperty("--tilt-x", "0deg");
+      card.style.setProperty("--tilt-y", "0deg");
+      card.style.setProperty("--glow-x", "50%");
+      card.style.setProperty("--glow-y", "50%");
+      card.classList.remove("is-tilting");
+    });
+
+    card.addEventListener("pointerenter", () => {
+      card.classList.add("is-tilting");
+    });
+  });
+}
+
+function initHeroParallax() {
+  if (prefersReducedMotion || !finePointer) return;
+  const hero = document.querySelector(".hero");
+  const frame = document.querySelector(".hero-photo-frame > img");
+  const stamp = document.querySelector(".hero-stamp");
+  if (!hero || !frame) return;
+
+  let raf = null;
+  hero.addEventListener("pointermove", (event) => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      const rect = hero.getBoundingClientRect();
+      const x = ((event.clientX - rect.left) / rect.width - 0.5);
+      const y = ((event.clientY - rect.top) / rect.height - 0.5);
+      frame.style.transform = `scale(1.04) translate(${x * -10}px, ${y * -8}px)`;
+      if (stamp) stamp.style.transform = `rotate(10deg) translate(${x * 10}px, ${y * 8}px)`;
+    });
+  });
+
+  hero.addEventListener("pointerleave", () => {
+    if (raf) cancelAnimationFrame(raf);
+    frame.style.transform = "";
+    if (stamp) stamp.style.transform = "";
+  });
+}
+
+initReveal();
+initTilt(".material-card", 5);
+initTilt(".video-card", 4);
+initTilt(".service-image-wrap", 3);
+initHeroParallax();
