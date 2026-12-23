@@ -231,8 +231,130 @@ function initCopyNumbers() {
   });
 }
 
+/* ---------- Scroll progress & header shadow ---------- */
+function initScrollFx() {
+  const bar = document.querySelector(".scroll-progress");
+  const header = document.querySelector(".site-header");
+  let raf = null;
+  const update = () => {
+    raf = null;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    if (bar) bar.style.setProperty("--progress", ratio.toFixed(4));
+    if (header) header.classList.toggle("is-scrolled", window.scrollY > 12);
+  };
+  window.addEventListener("scroll", () => {
+    if (!raf) raf = requestAnimationFrame(update);
+  }, { passive: true });
+  update();
+}
+
+/* ---------- Ambient color orbs that drift with the pointer ---------- */
+function initAmbientOrbs() {
+  if (!finePointer || prefersReducedMotion) return;
+  document.querySelectorAll(".hero, .page-hero, .home-cta").forEach((zone) => {
+    const orbs = document.createElement("div");
+    orbs.className = "ambient-orbs";
+    orbs.setAttribute("aria-hidden", "true");
+    orbs.innerHTML = "<span></span><span></span><span></span>";
+    zone.appendChild(orbs);
+    if (zone.matches(".home-cta")) return;
+    let raf = null;
+    zone.addEventListener("pointermove", (event) => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const rect = zone.getBoundingClientRect();
+        orbs.style.setProperty("--ox", ((event.clientX - rect.left) / rect.width - .5).toFixed(3));
+        orbs.style.setProperty("--oy", ((event.clientY - rect.top) / rect.height - .5).toFixed(3));
+      });
+    });
+    zone.addEventListener("pointerleave", () => {
+      if (raf) cancelAnimationFrame(raf);
+      orbs.style.setProperty("--ox", "0");
+      orbs.style.setProperty("--oy", "0");
+    });
+  });
+}
+
+/* ---------- Cursor spotlight & gentle tilt on info cards ---------- */
+function initCardInteractions() {
+  const cards = document.querySelectorAll(".promo-card, .material-card, .step-card, .person-card, .why-row, .quick-chip");
+  cards.forEach((card) => card.classList.add("spotlight"));
+
+  if (!finePointer || prefersReducedMotion) return;
+  cards.forEach((card) => {
+    let raf = null;
+    card.addEventListener("pointermove", (event) => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const rect = card.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+        card.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
+        card.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
+        if (card.matches(".material-card, .step-card")) {
+          card.style.setProperty("--tilt-x", `${((.5 - y) * 6).toFixed(2)}deg`);
+          card.style.setProperty("--tilt-y", `${((x - .5) * 6).toFixed(2)}deg`);
+          card.classList.add("is-tilting");
+        }
+      });
+    });
+    card.addEventListener("pointerleave", () => {
+      if (raf) cancelAnimationFrame(raf);
+      card.classList.remove("is-tilting");
+      card.style.setProperty("--tilt-x", "0deg");
+      card.style.setProperty("--tilt-y", "0deg");
+    });
+  });
+
+  /* Magnetic buttons */
+  document.querySelectorAll(".button-red, .nav-cta").forEach((btn) => {
+    btn.addEventListener("pointermove", (event) => {
+      const rect = btn.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width - .5;
+      const y = (event.clientY - rect.top) / rect.height - .5;
+      btn.style.transform = `translate(${(x * 5).toFixed(1)}px, ${(-2 + y * 4).toFixed(1)}px)`;
+    });
+    btn.addEventListener("pointerleave", () => { btn.style.transform = ""; });
+  });
+}
+
+/* ---------- Preselect material from quick-pick chips + live WhatsApp preview ---------- */
+function initQuoteEnhancements() {
+  if (!quoteForm) return;
+  const select = quoteForm.querySelector("#quote-material");
+  const preview = document.querySelector("#wa-preview-text");
+  const params = new URLSearchParams(window.location.search);
+  const wanted = params.get("material");
+  if (wanted && select) {
+    const match = Array.from(select.options).find((o) => o.value.toLowerCase() === wanted.toLowerCase());
+    if (match) select.value = match.value;
+  }
+
+  if (!preview) return;
+  const render = () => {
+    const data = new FormData(quoteForm);
+    const name = String(data.get("name") || "").trim();
+    const lines = [
+      "Hello JGPR, I’d like to request a delivery quote.",
+      name ? `Name: ${name}` : "",
+      `Material: ${String(data.get("material") || "").trim() || "…"}`,
+      `Quantity: ${String(data.get("quantity") || "").trim() || "…"}`,
+      `Delivery location: ${String(data.get("location") || "").trim() || "…"}`,
+    ].filter(Boolean);
+    preview.textContent = lines.join("\n");
+  };
+  quoteForm.addEventListener("input", render);
+  quoteForm.addEventListener("change", render);
+  render();
+}
+
 initReveal();
 initBadgeMotion();
 initVideos();
 initLightbox();
 initCopyNumbers();
+initScrollFx();
+initAmbientOrbs();
+initCardInteractions();
+initQuoteEnhancements();

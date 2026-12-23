@@ -17,6 +17,7 @@
     <script src="script.js" defer></script>
   </head>
   <body>
+    <div class="scroll-progress" aria-hidden="true"></div>
     <a class="skip-link" href="#main">Skip to content</a>
 
     <div class="topline">
@@ -98,6 +99,13 @@
               <button class="button button-red quote-submit" type="submit">Continue on WhatsApp <span aria-hidden="true">↗</span></button>
               <p class="form-footnote">This opens a WhatsApp message to JGPR with your enquiry details — you can review it before sending.</p>
             </form>
+              <div class="wa-preview" aria-live="polite">
+                <span class="wa-preview-label"><i></i> Your message preview</span>
+                <p id="wa-preview-text">Hello JGPR, I’d like to request a delivery quote.
+Material: …
+Quantity: …
+Delivery location: …</p>
+              </div>
           </div>
         </div>
       </section>
